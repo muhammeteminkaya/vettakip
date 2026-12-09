@@ -1,0 +1,14 @@
+{
+  "name": "vettakip",
+  "version": "1.0.0",
+  "description": "VetTakip - Veteriner Kliniği Yönetim Sistemi (MSSQL + Node.js/Express + Bootstrap 5)",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "npm --prefix backend install",
+    "start": "node backend/server.js",
+    "dev": "npm --prefix backend run dev"
+  }
+}

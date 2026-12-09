@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VetTakip | Veteriner Kliniği Yönetim Sistemi</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- =====================================================================
+           SOL MENÜ (Masaüstünde Sabit, Mobilde Offcanvas)
+           ===================================================================== -->
+      <aside
+        class="offcanvas-lg offcanvas-start vet-sidebar"
+        tabindex="-1"
+        id="sidebarOffcanvas"
+        aria-labelledby="sidebarBrandLabel"
+      >
+        <div class="brand-box d-flex align-items-center justify-content-between">
+          <div class="d-flex align-items-center gap-3">
+            <span class="brand-icon">
+              <i class="bi bi-heart-pulse-fill"></i>
+            </span>
+            <div>
+              <div class="brand-title" id="sidebarBrandLabel">VetTakip</div>
+              <div class="brand-subtitle">Veteriner Kliniği Paneli</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="btn-close btn-close-white d-lg-none"
+            data-bs-dismiss="offcanvas"
+            data-bs-target="#sidebarOffcanvas"
+            aria-label="Menüyü Kapat"
+          ></button>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Ana Menü">
+          <button type="button" class="sidebar-link active" data-section="dashboard">
+            <i class="bi bi-grid-1x2-fill"></i>
+            <span>Özet Paneli</span>
+          </button>
+          <button type="button" class="sidebar-link" data-section="sahipler">
+            <i class="bi bi-people-fill"></i>
+            <span>Sahipler (Müşteriler)</span>
+          </button>
+          <button type="button" class="sidebar-link" data-section="hayvanlar">
+            <i class="bi bi-gitlab"></i>
+            <span>Hayvanlar</span>
+          </button>
+          <button type="button" class="sidebar-link" data-section="muayeneler">
+            <i class="bi bi-clipboard2-pulse-fill"></i>
+            <span>Muayeneler</span>
+          </button>
+          <button type="button" class="sidebar-link" data-section="asilar">
+            <i class="bi bi-shield-plus"></i>
+            <span>Aşı Takvimi</span>
+          </button>
+          <button type="button" class="sidebar-link" data-section="veterinerler">
+            <i class="bi bi-person-badge-fill"></i>
+            <span>Veteriner Hekimler</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <i class="bi bi-database-check text-info"></i>
+            <span>MSSQL (VetTakipDB)</span>
+          </div>
+          <div class="opacity-75 text-truncate" id="sidebarApiUrl">API: localhost:3000</div>
+        </div>
+      </aside>
+
+      <!-- =====================================================================
+           ANA İÇERİK ALANI
+           ===================================================================== -->
+      <div class="app-main">
+        <!-- Üst Bar -->
+        <header class="top-header d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div class="d-flex align-items-center gap-3">
+            <button
+              class="btn btn-vet-outline d-lg-none"
+              type="button"
+              data-bs-toggle="offcanvas"
+              data-bs-target="#sidebarOffcanvas"
+              aria-controls="sidebarOffcanvas"
+              aria-label="Menüyü Aç"
+            >
+              <i class="bi bi-list fs-5"></i>
+            </button>
+            <div>
+              <h1 class="page-title" id="headerTitle">Özet Paneli</h1>
+              <p class="page-subtitle" id="headerSubtitle">
+                Klinik genel durumu, son muayeneler ve yaklaşan aşı takvimi
+              </p>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <span
+              class="api-status-pill is-loading"
+              id="apiStatusBadge"
+              role="button"
+              tabindex="0"
+              title="API bağlantı adresini görüntüle veya değiştir"
+            >
+              <span class="status-dot"></span>
+              <span id="apiStatusText">Bağlanıyor...</span>
+            </span>
+            <button type="button" class="btn btn-vet-outline btn-sm px-3 py-2" id="btnApiSettings">
+              <i class="bi bi-link-45deg me-1"></i>
+              API Adresi
+            </button>
+            <button type="button" class="btn btn-vet-outline btn-sm px-3 py-2" id="btnRefreshAll">
+              <i class="bi bi-arrow-clockwise me-1" id="refreshIcon"></i>
+              Yenile
+            </button>
+          </div>
+        </header>
+
+        <main class="content-wrapper">
+          <!-- 1. ÖZET PANELİ (DASHBOARD) -->
+          <section id="section-dashboard" class="section-view">
+            <div class="row g-3 mb-4">
+              <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-card--emerald">
+                  <div class="d-flex align-items-start justify-content-between gap-3">
+                    <div>
+                      <div class="stat-label">Toplam Sahip</div>
+                      <div class="stat-value" id="statSahipler">0</div>
+                      <div class="stat-meta">Kayıtlı müşteri sayısı</div>
+                    </div>
+                    <div class="stat-icon-box stat-icon--emerald">
+                      <i class="bi bi-people-fill"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-card--teal">
+                  <div class="d-flex align-items-start justify-content-between gap-3">
+                    <div>
+                      <div class="stat-label">Toplam Hayvan</div>
+                      <div class="stat-value" id="statHayvanlar">0</div>
+                      <div class="stat-meta" id="statHayvanTurleri">Aktif hasta kaydı</div>
+                    </div>
+                    <div class="stat-icon-box stat-icon--teal">
+                      <i class="bi bi-heart-fill"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-card--cyan">
+                  <div class="d-flex align-items-start justify-content-between gap-3">
+                    <div>
+                      <div class="stat-label">Toplam Muayene</div>
+                      <div class="stat-value" id="statMuayeneler">0</div>
+                      <div class="stat-meta" id="statToplamGelir">Toplam gelir: 0,00 ₺</div>
+                    </div>
+                    <div class="stat-icon-box stat-icon--cyan">
+                      <i class="bi bi-clipboard2-pulse-fill"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card stat-card--amber">
+                  <div class="d-flex align-items-start justify-content-between gap-3">
+                    <div>
+                      <div class="stat-label">Yaklaşan Aşılar</div>
+                      <div class="stat-value" id="statYaklasanAsilar">0</div>
+                      <div class="stat-meta" id="statAsilarMeta">Planlı aşı takvimi</div>
+                    </div>
+                    <div class="stat-icon-box stat-icon--amber">
+                      <i class="bi bi-calendar2-check-fill"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="row g-4">
+              <div class="col-12 col-xl-7">
+                <div class="vet-card h-100">
+                  <div class="p-3 px-4 border-bottom d-flex align-items-center justify-content-between">
+                    <div>
+                      <h2 class="h6 fw-bold mb-0">Son Muayeneler</h2>
+                      <small class="text-muted">En güncel 5 klinik muayene kaydı</small>
+                    </div>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-vet-outline"
+                      data-jump-section="muayeneler"
+                    >
+                      Tümünü Gör
+                    </button>
+                  </div>
+                  <div class="table-responsive">
+                    <table class="table vet-table">
+                      <thead>
+                        <tr>
+                          <th>Tarih</th>
+                          <th>Hayvan / Sahip</th>
+                          <th>Veteriner</th>
+                          <th>Teşhis</th>
+                          <th class="text-end">Ücret</th>
+                        </tr>
+                      </thead>
+                      <tbody id="dashboardMuayenelerBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-12 col-xl-5">
+                <div class="vet-card h-100">
+                  <div class="p-3 px-4 border-bottom d-flex align-items-center justify-content-between">
+                    <div>
+                      <h2 class="h6 fw-bold mb-0">Yaklaşan Aşı Takvimi</h2>
+                      <small class="text-muted">Planlı sonraki aşı tarihleri</small>
+                    </div>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-vet-outline"
+                      data-jump-section="asilar"
+                    >
+                      Takvime Git
+                    </button>
+                  </div>
+                  <div class="p-3" id="dashboardAsilarBody"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. SAHİPLER (MÜŞTERİLER) -->
+          <section id="section-sahipler" class="section-view d-none">
+            <div class="vet-card">
+              <div class="p-3 p-md-4 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div class="input-group search-input-group" style="max-width: 360px">
+                  <span class="input-group-text"><i class="bi bi-search"></i></span>
+                  <input
+                    type="search"
+                    class="form-control"
+                    id="searchSahipler"
+                    placeholder="Ad, soyad, telefon veya adres ara..."
+                  />
+                </div>
+                <button type="button" class="btn btn-vet" id="btnNewSahip">
+                  <i class="bi bi-plus-lg me-1"></i> Yeni Sahip Ekle
+                </button>
+              </div>
+              <div class="table-responsive">
+                <table class="table vet-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Ad Soyad</th>
+                      <th>Telefon</th>
+                      <th>E-posta</th>
+                      <th>Adres</th>
+                      <th>Hayvan Sayısı</th>
+                      <th class="text-end">İşlemler</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableSahiplerBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. HAYVANLAR (SAHİP JOIN'Lİ) -->
+          <section id="section-hayvanlar" class="section-view d-none">
+            <div class="vet-card">
+              <div class="p-3 p-md-4 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
+                  <div class="input-group search-input-group" style="max-width: 320px">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input
+                      type="search"
+                      class="form-control"
+                      id="searchHayvanlar"
+                      placeholder="Hayvan adı, tür, ırk, çip veya sahip ara..."
+                    />
+                  </div>
+                  <select class="form-select" id="filterHayvanTur" style="max-width: 170px">
+                    <option value="">Tüm Türler</option>
+                    <option value="Kedi">Kedi</option>
+                    <option value="Köpek">Köpek</option>
+                    <option value="Kuş">Kuş</option>
+                    <option value="Diğer">Diğer</option>
+                  </select>
+                </div>
+                <button type="button" class="btn btn-vet" id="btnNewHayvan">
+                  <i class="bi bi-plus-lg me-1"></i> Yeni Hayvan Ekle
+                </button>
+              </div>
+              <div class="table-responsive">
+                <table class="table vet-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Hayvan</th>
+                      <th>Tür / Irk</th>
+                      <th>Cinsiyet</th>
+                      <th>Doğum &amp; Kilo</th>
+                      <th>Mikroçip No</th>
+                      <th>Sahibi (JOIN)</th>
+                      <th class="text-end">İşlemler</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableHayvanlarBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. MUAYENELER -->
+          <section id="section-muayeneler" class="section-view d-none">
+            <div class="vet-card">
+              <div class="p-3 p-md-4 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div class="input-group search-input-group" style="max-width: 360px">
+                  <span class="input-group-text"><i class="bi bi-search"></i></span>
+                  <input
+                    type="search"
+                    class="form-control"
+                    id="searchMuayeneler"
+                    placeholder="Hayvan, sahip, veteriner veya teşhis ara..."
+                  />
+                </div>
+                <button type="button" class="btn btn-vet" id="btnNewMuayene">
+                  <i class="bi bi-plus-lg me-1"></i> Yeni Muayene Ekle
+                </button>
+              </div>
+              <div class="table-responsive">
+                <table class="table vet-table">
+                  <thead>
+                    <tr>
+                      <th>Tarih</th>
+                      <th>Hayvan / Sahip</th>
+                      <th>Veteriner Hekim</th>
+                      <th>Şikayet</th>
+                      <th>Teşhis &amp; Tedavi</th>
+                      <th class="text-end">Ücret</th>
+                      <th class="text-end">İşlemler</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableMuayenelerBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- 5. AŞI TAKVİMİ -->
+          <section id="section-asilar" class="section-view d-none">
+            <div class="vet-card">
+              <div class="p-3 p-md-4 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
+                  <div class="input-group search-input-group" style="max-width: 320px">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input
+                      type="search"
+                      class="form-control"
+                      id="searchAsilar"
+                      placeholder="Hayvan, sahip, aşı adı veya veteriner ara..."
+                    />
+                  </div>
+                  <select class="form-select" id="filterAsiDurum" style="max-width: 190px">
+                    <option value="">Tüm Aşı Kayıtları</option>
+                    <option value="planli">Yaklaşan / Planlı</option>
+                    <option value="gecikti">Tarihi Geçmiş</option>
+                    <option value="tekrarsiz">Tekrar Tarihi Yok</option>
+                  </select>
+                </div>
+                <button type="button" class="btn btn-vet" id="btnNewAsi">
+                  <i class="bi bi-plus-lg me-1"></i> Yeni Aşı Ekle
+                </button>
+              </div>
+              <div class="table-responsive">
+                <table class="table vet-table">
+                  <thead>
+                    <tr>
+                      <th>Hayvan / Sahip</th>
+                      <th>Aşı Adı &amp; Doz</th>
+                      <th>Veteriner Hekim</th>
+                      <th>Uygulama Tarihi</th>
+                      <th>Sonraki Aşı</th>
+                      <th>Notlar</th>
+                      <th class="text-end">İşlemler</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableAsilarBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- 6. VETERİNER HEKİMLER -->
+          <section id="section-veterinerler" class="section-view d-none">
+            <div class="vet-card">
+              <div class="p-3 p-md-4 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div class="input-group search-input-group" style="max-width: 360px">
+                  <span class="input-group-text"><i class="bi bi-search"></i></span>
+                  <input
+                    type="search"
+                    class="form-control"
+                    id="searchVeterinerler"
+                    placeholder="Hekim adı, uzmanlık veya diploma no ara..."
+                  />
+                </div>
+                <button type="button" class="btn btn-vet" id="btnNewVeteriner">
+                  <i class="bi bi-plus-lg me-1"></i> Yeni Veteriner Ekle
+                </button>
+              </div>
+              <div class="table-responsive">
+                <table class="table vet-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Hekim Ad Soyad</th>
+                      <th>Uzmanlık Alanı</th>
+                      <th>Telefon</th>
+                      <th>E-posta</th>
+                      <th>Diploma No</th>
+                      <th>İşe Başlama</th>
+                      <th class="text-end">İşlemler</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableVeterinerlerBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- =======================================================================
+         MODALLAR (EKLE / DÜZENLE / SİL ONAYI)
+         ======================================================================= -->
+
+    <!-- Modal: Sahip -->
+    <div class="modal fade" id="modalSahip" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="formSahip">
+          <div class="modal-header modal-header-vet">
+            <h5 class="modal-title fw-bold" id="modalSahipTitle">Yeni Sahip Ekle</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+          </div>
+          <div class="modal-body p-4">
+            <input type="hidden" id="sahipId" />
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="sahipAd">Ad *</label>
+                <input type="text" class="form-control" id="sahipAd" maxlength="50" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="sahipSoyad">Soyad *</label>
+                <input type="text" class="form-control" id="sahipSoyad" maxlength="50" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="sahipTelefon">Telefon *</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="sahipTelefon"
+                  maxlength="20"
+                  placeholder="0532 000 00 00"
+                  required
+                />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="sahipEposta">E-posta</label>
+                <input type="email" class="form-control" id="sahipEposta" maxlength="100" />
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold" for="sahipAdres">Adres</label>
+                <textarea class="form-control" id="sahipAdres" rows="2" maxlength="250"></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-light border" data-bs-dismiss="modal">İptal</button>
+            <button type="submit" class="btn btn-vet" id="btnSaveSahip">Kaydet</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Hayvan -->
+    <div class="modal fade" id="modalHayvan" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <form class="modal-content" id="formHayvan">
+          <div class="modal-header modal-header-vet">
+            <h5 class="modal-title fw-bold" id="modalHayvanTitle">Yeni Hayvan Ekle</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+          </div>
+          <div class="modal-body p-4">
+            <input type="hidden" id="hayvanId" />
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="hayvanSahipId">Sahibi *</label>
+                <select class="form-select" id="hayvanSahipId" required></select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="hayvanAd">Hayvan Adı *</label>
+                <input type="text" class="form-control" id="hayvanAd" maxlength="50" required />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="hayvanTur">Tür *</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="hayvanTur"
+                  list="turOnerileri"
+                  maxlength="50"
+                  placeholder="Kedi, Köpek, Kuş..."
+                  required
+                />
+                <datalist id="turOnerileri">
+                  <option value="Kedi"></option>
+                  <option value="Köpek"></option>
+                  <option value="Kuş"></option>
+                  <option value="Tavşan"></option>
+                  <option value="Hamster"></option>
+                </datalist>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="hayvanIrk">Irk</label>
+                <input type="text" class="form-control" id="hayvanIrk" maxlength="60" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="hayvanCinsiyet">Cinsiyet *</label>
+                <select class="form-select" id="hayvanCinsiyet" required>
+                  <option value="Dişi">Dişi</option>
+                  <option value="Erkek">Erkek</option>
+                  <option value="Bilinmiyor">Bilinmiyor</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="hayvanDogum">Doğum Tarihi</label>
+                <input type="date" class="form-control" id="hayvanDogum" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="hayvanKilo">Kilo (kg)</label>
+                <input
+                  type="number"
+                  class="form-control"
+                  id="hayvanKilo"
+                  step="0.01"
+                  min="0.01"
+                  max="999.99"
+                />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="hayvanMikrocip">Mikroçip No</label>
+                <input type="text" class="form-control" id="hayvanMikrocip" maxlength="30" />
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-light border" data-bs-dismiss="modal">İptal</button>
+            <button type="submit" class="btn btn-vet" id="btnSaveHayvan">Kaydet</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Muayene -->
+    <div class="modal fade" id="modalMuayene" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <form class="modal-content" id="formMuayene">
+          <div class="modal-header modal-header-vet">
+            <h5 class="modal-title fw-bold" id="modalMuayeneTitle">Yeni Muayene Ekle</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+          </div>
+          <div class="modal-body p-4">
+            <input type="hidden" id="muayeneId" />
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="muayeneHayvanId">Hayvan *</label>
+                <select class="form-select" id="muayeneHayvanId" required></select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="muayeneVeterinerId">Veteriner Hekim *</label>
+                <select class="form-select" id="muayeneVeterinerId" required></select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="muayeneTarihi">Muayene Tarih ve Saati</label>
+                <input type="datetime-local" class="form-control" id="muayeneTarihi" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="muayeneUcret">Ücret (₺) *</label>
+                <input
+                  type="number"
+                  class="form-control"
+                  id="muayeneUcret"
+                  step="0.01"
+                  min="0"
+                  value="0"
+                  required
+                />
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold" for="muayeneSikayet">Şikayet *</label>
+                <input type="text" class="form-control" id="muayeneSikayet" maxlength="250" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="muayeneTeshis">Teşhis</label>
+                <input type="text" class="form-control" id="muayeneTeshis" maxlength="250" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="muayeneTedavi">Tedavi / Reçete</label>
+                <input type="text" class="form-control" id="muayeneTedavi" maxlength="500" />
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-light border" data-bs-dismiss="modal">İptal</button>
+            <button type="submit" class="btn btn-vet" id="btnSaveMuayene">Kaydet</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Aşı -->
+    <div class="modal fade" id="modalAsi" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <form class="modal-content" id="formAsi">
+          <div class="modal-header modal-header-vet">
+            <h5 class="modal-title fw-bold" id="modalAsiTitle">Yeni Aşı Kaydı Ekle</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+          </div>
+          <div class="modal-body p-4">
+            <input type="hidden" id="asiId" />
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="asiHayvanId">Hayvan *</label>
+                <select class="form-select" id="asiHayvanId" required></select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="asiVeterinerId">Veteriner Hekim *</label>
+                <select class="form-select" id="asiVeterinerId" required></select>
+              </div>
+              <div class="col-md-8">
+                <label class="form-label fw-semibold" for="asiAdi">Aşı Adı *</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="asiAdi"
+                  maxlength="100"
+                  placeholder="Örn: Kuduz Aşısı, Karma Aşı..."
+                  required
+                />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="asiDoz">Doz</label>
+                <input type="text" class="form-control" id="asiDoz" maxlength="30" placeholder="Örn: 1 ml" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="asiUygulamaTarihi">Uygulama Tarihi</label>
+                <input type="date" class="form-control" id="asiUygulamaTarihi" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="asiSonrakiTarih">Sonraki Aşı Tarihi</label>
+                <input type="date" class="form-control" id="asiSonrakiTarih" />
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold" for="asiNotlar">Notlar</label>
+                <textarea class="form-control" id="asiNotlar" rows="2" maxlength="300"></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-light border" data-bs-dismiss="modal">İptal</button>
+            <button type="submit" class="btn btn-vet" id="btnSaveAsi">Kaydet</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Veteriner -->
+    <div class="modal fade" id="modalVeteriner" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-lg">
+        <form class="modal-content" id="formVeteriner">
+          <div class="modal-header modal-header-vet">
+            <h5 class="modal-title fw-bold" id="modalVeterinerTitle">Yeni Veteriner Hekim Ekle</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+          </div>
+          <div class="modal-body p-4">
+            <input type="hidden" id="veterinerId" />
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="veterinerAd">Ad *</label>
+                <input type="text" class="form-control" id="veterinerAd" maxlength="50" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="veterinerSoyad">Soyad *</label>
+                <input type="text" class="form-control" id="veterinerSoyad" maxlength="50" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="veterinerUzmanlik">Uzmanlık Alanı *</label>
+                <input type="text" class="form-control" id="veterinerUzmanlik" maxlength="100" required />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold" for="veterinerTelefon">Telefon *</label>
+                <input type="text" class="form-control" id="veterinerTelefon" maxlength="20" required />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="veterinerEposta">E-posta</label>
+                <input type="email" class="form-control" id="veterinerEposta" maxlength="100" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="veterinerDiplomaNo">Diploma No</label>
+                <input type="text" class="form-control" id="veterinerDiplomaNo" maxlength="30" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-semibold" for="veterinerIseBaslama">İşe Başlama Tarihi</label>
+                <input type="date" class="form-control" id="veterinerIseBaslama" />
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-light border" data-bs-dismiss="modal">İptal</button>
+            <button type="submit" class="btn btn-vet" id="btnSaveVeteriner">Kaydet</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: API Bağlantı Adresi Ayarları -->
+    <div class="modal fade" id="modalApiSettings" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="formApiSettings">
+          <div class="modal-header modal-header-vet">
+            <h5 class="modal-title fw-bold">
+              <i class="bi bi-hdd-network me-2"></i>Backend API Bağlantı Adresi
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+          </div>
+          <div class="modal-body p-4">
+            <div class="alert alert-light border small mb-3">
+              <div class="fw-semibold text-dark mb-1">Aktif Bağlantı:</div>
+              <div class="font-monospace text-break text-success" id="currentApiUrlInfo">—</div>
+            </div>
+
+            <label class="form-label fw-semibold" for="inputApiUrl">
+              Sunucu Adresi *
+            </label>
+            <div class="input-group mb-2">
+              <input
+                type="text"
+                class="form-control font-monospace"
+                id="inputApiUrl"
+                placeholder="https://vettakip.onrender.com"
+                required
+              />
+              <button
+                type="button"
+                class="btn btn-vet-outline"
+                id="btnPasteApiUrl"
+                title="Panodaki adresi yapıştır"
+              >
+                <i class="bi bi-clipboard-check me-1"></i>Yapıştır
+              </button>
+            </div>
+            <div class="form-text mb-3">
+              Varsayılan olarak site kendi çalıştığı sunucuya (Render veya localhost) otomatik
+              bağlanır; isterseniz farklı bir API adresi tanımlayabilirsiniz.
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-sm btn-light border" id="btnSetLocalhost">
+                <i class="bi bi-pc-display me-1"></i>localhost:3000
+              </button>
+              <button type="button" class="btn btn-sm btn-light border" id="btnResetApiUrl">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Varsayılana Dön
+              </button>
+              <button type="button" class="btn btn-sm btn-light border ms-auto" id="btnCopyShareLink">
+                <i class="bi bi-share me-1"></i>Hazır Bağlantı Linki Kopyala
+              </button>
+            </div>
+          </div>
+          <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-light border" data-bs-dismiss="modal">İptal</button>
+            <button type="submit" class="btn btn-vet" id="btnSaveApiUrl">
+              <i class="bi bi-check2-circle me-1"></i>Kaydet ve Bağlan
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Silme Onayı -->
+    <div class="modal fade" id="modalDeleteConfirm" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title fw-bold text-danger">
+              <i class="bi bi-exclamation-triangle-fill me-2"></i>Kayıt Silme Onayı
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+          </div>
+          <div class="modal-body pt-2">
+            <p class="mb-2 small" id="deleteConfirmMessage">Bu kaydı silmek istediğinize emin misiniz?</p>
+            <div class="alert alert-warning py-2 px-3 small mb-0 d-none" id="deleteCascadeWarning">
+              <i class="bi bi-info-circle me-1"></i>
+              <span id="deleteCascadeText"></span>
+            </div>
+          </div>
+          <div class="modal-footer border-0 pt-0">
+            <button type="button" class="btn btn-light border btn-sm" data-bs-dismiss="modal">Vazgeç</button>
+            <button type="button" class="btn btn-danger btn-sm px-3" id="btnConfirmDelete">Evet, Sil</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =======================================================================
+         TOAST BİLDİRİM ALANI
+         ======================================================================= -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer" style="z-index: 1090"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
