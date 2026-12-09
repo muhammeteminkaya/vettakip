@@ -79,10 +79,10 @@
 
         <div class="sidebar-footer">
           <div class="d-flex align-items-center gap-2 mb-1">
-            <i class="bi bi-database-check text-info"></i>
-            <span>MSSQL (VetTakipDB)</span>
+            <i class="bi bi-shield-check text-info"></i>
+            <span>VetTakip Klinik</span>
           </div>
-          <div class="opacity-75 text-truncate" id="sidebarApiUrl">API: localhost:3000</div>
+          <div class="opacity-75 text-truncate">Veteriner Yönetim Sistemi</div>
         </div>
       </aside>
 
@@ -109,27 +109,6 @@
                 Klinik genel durumu, son muayeneler ve yaklaşan aşı takvimi
               </p>
             </div>
-          </div>
-
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <span
-              class="api-status-pill is-loading"
-              id="apiStatusBadge"
-              role="button"
-              tabindex="0"
-              title="API bağlantı adresini görüntüle veya değiştir"
-            >
-              <span class="status-dot"></span>
-              <span id="apiStatusText">Bağlanıyor...</span>
-            </span>
-            <button type="button" class="btn btn-vet-outline btn-sm px-3 py-2" id="btnApiSettings">
-              <i class="bi bi-link-45deg me-1"></i>
-              API Adresi
-            </button>
-            <button type="button" class="btn btn-vet-outline btn-sm px-3 py-2" id="btnRefreshAll">
-              <i class="bi bi-arrow-clockwise me-1" id="refreshIcon"></i>
-              Yenile
-            </button>
           </div>
         </header>
 
@@ -742,69 +721,6 @@
           <div class="modal-footer bg-light">
             <button type="button" class="btn btn-light border" data-bs-dismiss="modal">İptal</button>
             <button type="submit" class="btn btn-vet" id="btnSaveVeteriner">Kaydet</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Modal: API Bağlantı Adresi Ayarları -->
-    <div class="modal fade" id="modalApiSettings" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered">
-        <form class="modal-content" id="formApiSettings">
-          <div class="modal-header modal-header-vet">
-            <h5 class="modal-title fw-bold">
-              <i class="bi bi-hdd-network me-2"></i>Backend API Bağlantı Adresi
-            </h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
-          </div>
-          <div class="modal-body p-4">
-            <div class="alert alert-light border small mb-3">
-              <div class="fw-semibold text-dark mb-1">Aktif Bağlantı:</div>
-              <div class="font-monospace text-break text-success" id="currentApiUrlInfo">—</div>
-            </div>
-
-            <label class="form-label fw-semibold" for="inputApiUrl">
-              Sunucu Adresi *
-            </label>
-            <div class="input-group mb-2">
-              <input
-                type="text"
-                class="form-control font-monospace"
-                id="inputApiUrl"
-                placeholder="https://vettakip.onrender.com"
-                required
-              />
-              <button
-                type="button"
-                class="btn btn-vet-outline"
-                id="btnPasteApiUrl"
-                title="Panodaki adresi yapıştır"
-              >
-                <i class="bi bi-clipboard-check me-1"></i>Yapıştır
-              </button>
-            </div>
-            <div class="form-text mb-3">
-              Varsayılan olarak site kendi çalıştığı sunucuya (Render veya localhost) otomatik
-              bağlanır; isterseniz farklı bir API adresi tanımlayabilirsiniz.
-            </div>
-
-            <div class="d-flex flex-wrap gap-2">
-              <button type="button" class="btn btn-sm btn-light border" id="btnSetLocalhost">
-                <i class="bi bi-pc-display me-1"></i>localhost:3000
-              </button>
-              <button type="button" class="btn btn-sm btn-light border" id="btnResetApiUrl">
-                <i class="bi bi-arrow-counterclockwise me-1"></i>Varsayılana Dön
-              </button>
-              <button type="button" class="btn btn-sm btn-light border ms-auto" id="btnCopyShareLink">
-                <i class="bi bi-share me-1"></i>Hazır Bağlantı Linki Kopyala
-              </button>
-            </div>
-          </div>
-          <div class="modal-footer bg-light">
-            <button type="button" class="btn btn-light border" data-bs-dismiss="modal">İptal</button>
-            <button type="submit" class="btn btn-vet" id="btnSaveApiUrl">
-              <i class="bi bi-check2-circle me-1"></i>Kaydet ve Bağlan
-            </button>
           </div>
         </form>
       </div>

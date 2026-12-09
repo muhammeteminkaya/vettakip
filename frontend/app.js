@@ -5,84 +5,12 @@
    API_BASE_URL sabiti config.js dosyasından gelir.
    ============================================================================ */
 
-const API_STORAGE_KEY = "vettakip_api_url";
-const RAW_CONFIG_API_URL =
-  typeof API_BASE_URL !== "undefined" ? String(API_BASE_URL).trim() : "";
-const DEFAULT_API_BASE_URL = RAW_CONFIG_API_URL
-  ? normalizeApiUrl(RAW_CONFIG_API_URL)
-  : window.location.protocol === "file:"
-  ? "http://localhost:3000"
-  : "";
-
-let currentApiBaseUrl = DEFAULT_API_BASE_URL;
-
-function normalizeApiUrl(raw) {
-  if (!raw) return "";
-  let text = String(raw).trim();
-  if (!text) return "";
-
-  // Metin icinde tam URL geciyorsa dogrudan onu cikar (ornegin terminal log satiri yapistirilmissa)
-  const urlMatch = text.match(/https?:\/\/[^\s"'<>]+/i);
-  if (urlMatch) {
-    text = urlMatch[0];
-  } else {
-    if (/^(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(text)) {
-      text = `http://${text}`;
-    } else if (!/^https?:\/\//i.test(text)) {
-      text = `https://${text}`;
-    }
-  }
-
-  try {
-    const parsed = new URL(text);
-    const cleanedPath = parsed.pathname.replace(/\/+$/, "").replace(/\/api$/i, "");
-    return `${parsed.origin}${cleanedPath}`;
-  } catch (_err) {
-    return text.replace(/\/+$/, "");
-  }
-}
-
-function resolveInitialApiUrl() {
-  try {
-    const params = new URLSearchParams(window.location.search);
-    const apiFromQuery = params.get("api");
-    if (apiFromQuery) {
-      const normalized = normalizeApiUrl(apiFromQuery);
-      if (normalized) {
-        localStorage.setItem(API_STORAGE_KEY, normalized);
-        params.delete("api");
-        const remaining = params.toString();
-        const cleanUrl = `${window.location.pathname}${remaining ? `?${remaining}` : ""}${
-          window.location.hash || ""
-        }`;
-        window.history.replaceState({}, document.title, cleanUrl);
-        return normalized;
-      }
-    }
-
-    const saved = localStorage.getItem(API_STORAGE_KEY);
-    if (saved) {
-      const normalized = normalizeApiUrl(saved);
-      if (normalized) return normalized;
-    }
-  } catch (_err) {
-    // localStorage veya URLSearchParams kisitliysa varsayilana dus
-  }
-  return DEFAULT_API_BASE_URL;
-}
-
-function getDisplayApiUrl() {
-  return currentApiBaseUrl || window.location.origin;
-}
-
-function updateApiUrlDisplay() {
-  const sidebarEl = $("sidebarApiUrl");
-  if (sidebarEl) {
-    const shown = getDisplayApiUrl();
-    sidebarEl.textContent = `API: ${shown}`;
-    sidebarEl.title = shown;
-  }
-}
+const API_BASE =
+  typeof API_BASE_URL !== "undefined" && String(API_BASE_URL).trim() !== ""
+    ? String(API_BASE_URL).trim().replace(/\/+$/, "")
+    : window.location.protocol === "file:"
+    ? "http://localhost:3000"
+    : "";
 
 const SECTION_META = {
   dashboard: {
@@ -231,7 +159,7 @@ function renderEmptyRow(colspan, iconClass, message) {
 }
 
 /* ============================================================================
-   TOAST BİLDİRİMLERİ VE API DURUMU
+   TOAST BİLDİRİMLERİ
    ============================================================================ */
 function showToast(message, type = "success") {
   const container = $("toastContainer");
@@ -261,14 +189,6 @@ function showToast(message, type = "success") {
   instance.show();
 }
 
-function setApiStatus(status, label) {
-  const pill = $("apiStatusBadge");
-  const text = $("apiStatusText");
-  pill.classList.remove("is-online", "is-offline", "is-loading");
-  pill.classList.add(status);
-  text.textContent = label;
-}
-
 /* ============================================================================
    FETCH API İSTEMCİSİ
    ============================================================================ */
@@ -283,11 +203,9 @@ async function apiFetch(endpoint, options = {}) {
 
   let response;
   try {
-    response = await fetch(`${currentApiBaseUrl}${endpoint}`, config);
+    response = await fetch(`${API_BASE}${endpoint}`, config);
   } catch (_networkErr) {
-    throw new Error(
-      `Backend sunucusuna ulaşılamadı (${getDisplayApiUrl()}). Sunucunun çalıştığından veya "API Adresi" ayarının doğru olduğundan emin olun.`
-    );
+    throw new Error("Sunucuya bağlanılamadı. Lütfen biraz sonra tekrar deneyin.");
   }
 
   let data = null;
@@ -320,11 +238,7 @@ async function withSubmitting(buttonId, asyncFn) {
 /* ============================================================================
    VERİ YÜKLEME VE SENKRONİZASYON
    ============================================================================ */
-async function loadAllData(showSuccessToast = false) {
-  const refreshIcon = $("refreshIcon");
-  refreshIcon.classList.add("spin-icon");
-  setApiStatus("is-loading", "Güncelleniyor...");
-
+async function loadAllData() {
   try {
     const [sahipler, hayvanlar, muayeneler, asilar, veterinerler] = await Promise.all([
       apiFetch("/api/sahipler"),
@@ -340,17 +254,9 @@ async function loadAllData(showSuccessToast = false) {
     state.asilar = Array.isArray(asilar) ? asilar : [];
     state.veterinerler = Array.isArray(veterinerler) ? veterinerler : [];
 
-    setApiStatus("is-online", "API Bağlı");
     renderAll();
-
-    if (showSuccessToast) {
-      showToast("Tüm klinik verileri güncellendi.");
-    }
   } catch (err) {
-    setApiStatus("is-offline", "Bağlantı Hatası");
     showToast(err.message, "error");
-  } finally {
-    refreshIcon.classList.remove("spin-icon");
   }
 }
 
@@ -1238,103 +1144,13 @@ function handleTableActionClick(event) {
   }
 }
 
-function openApiSettingsModal() {
-  let savedValue = null;
-  try {
-    savedValue = localStorage.getItem(API_STORAGE_KEY);
-  } catch (_err) {
-    savedValue = null;
-  }
-  const sourceLabel = savedValue
-    ? "(Tarayıcıda kayıtlı özel adres)"
-    : "(Otomatik — aynı sunucu)";
-  const shown = getDisplayApiUrl();
-  $("currentApiUrlInfo").textContent = `${shown} ${sourceLabel}`;
-  $("inputApiUrl").value = shown;
-  modals.apiSettings.show();
-}
-
-async function handlePasteApiUrl() {
-  if (!navigator.clipboard || !navigator.clipboard.readText) {
-    showToast("Tarayıcı pano okuma izni vermedi. Lütfen kutuya Ctrl+V ile yapıştırın.", "error");
-    $("inputApiUrl").focus();
-    return;
-  }
-  try {
-    const text = await navigator.clipboard.readText();
-    const normalized = normalizeApiUrl(text);
-    if (!normalized) {
-      showToast("Panoda geçerli bir adres bulunamadı.", "error");
-      return;
-    }
-    $("inputApiUrl").value = normalized;
-    showToast("Panodaki adres yapıştırıldı.");
-  } catch (_err) {
-    showToast("Pano izni reddedildi. Lütfen Ctrl+V ile yapıştırın.", "error");
-    $("inputApiUrl").focus();
-  }
-}
-
-async function handleCopyShareLink() {
-  const rawInput = normalizeApiUrl($("inputApiUrl").value);
-  const useSameOrigin = !rawInput || rawInput === window.location.origin;
-  const shareUrl = useSameOrigin
-    ? `${window.location.origin}${window.location.pathname}`
-    : `${window.location.origin}${window.location.pathname}?api=${encodeURIComponent(rawInput)}`;
-  try {
-    await navigator.clipboard.writeText(shareUrl);
-    showToast("Bağlantı linki panoya kopyalandı.");
-  } catch (_err) {
-    showToast(`Bağlantı linki: ${shareUrl}`);
-  }
-}
-
-async function handleApiSettingsSubmit(event) {
-  event.preventDefault();
-  const normalized = normalizeApiUrl($("inputApiUrl").value);
-  if (!normalized || !/^https?:\/\/.+/i.test(normalized)) {
-    showToast("Lütfen geçerli bir http:// veya https:// adresi girin.", "error");
-    return;
-  }
-
-  currentApiBaseUrl = normalized;
-  try {
-    localStorage.setItem(API_STORAGE_KEY, currentApiBaseUrl);
-  } catch (_err) {
-    // Sessizce yoksay
-  }
-
-  updateApiUrlDisplay();
-  modals.apiSettings.hide();
-  await loadAllData(true);
-}
-
-async function handleResetApiUrl() {
-  try {
-    localStorage.removeItem(API_STORAGE_KEY);
-  } catch (_err) {
-    // Sessizce yoksay
-  }
-  currentApiBaseUrl = DEFAULT_API_BASE_URL;
-  const shown = getDisplayApiUrl();
-  $("inputApiUrl").value = shown;
-  $("currentApiUrlInfo").textContent = `${shown} (Otomatik — aynı sunucu)`;
-  updateApiUrlDisplay();
-  modals.apiSettings.hide();
-  await loadAllData(true);
-}
-
 function initApp() {
-  currentApiBaseUrl = resolveInitialApiUrl();
-  updateApiUrlDisplay();
-
   modals.sahip = new bootstrap.Modal($("modalSahip"));
   modals.hayvan = new bootstrap.Modal($("modalHayvan"));
   modals.muayene = new bootstrap.Modal($("modalMuayene"));
   modals.asi = new bootstrap.Modal($("modalAsi"));
   modals.veteriner = new bootstrap.Modal($("modalVeteriner"));
   modals.deleteConfirm = new bootstrap.Modal($("modalDeleteConfirm"));
-  modals.apiSettings = new bootstrap.Modal($("modalApiSettings"));
 
   document.querySelectorAll(".sidebar-link").forEach((btn) => {
     btn.addEventListener("click", () => switchSection(btn.dataset.section));
@@ -1343,24 +1159,6 @@ function initApp() {
   document.querySelectorAll("[data-jump-section]").forEach((btn) => {
     btn.addEventListener("click", () => switchSection(btn.dataset.jumpSection));
   });
-
-  $("btnRefreshAll").addEventListener("click", () => loadAllData(true));
-  $("btnApiSettings").addEventListener("click", openApiSettingsModal);
-  $("apiStatusBadge").addEventListener("click", openApiSettingsModal);
-  $("apiStatusBadge").addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      openApiSettingsModal();
-    }
-  });
-
-  $("formApiSettings").addEventListener("submit", handleApiSettingsSubmit);
-  $("btnPasteApiUrl").addEventListener("click", handlePasteApiUrl);
-  $("btnSetLocalhost").addEventListener("click", () => {
-    $("inputApiUrl").value = "http://localhost:3000";
-  });
-  $("btnResetApiUrl").addEventListener("click", handleResetApiUrl);
-  $("btnCopyShareLink").addEventListener("click", handleCopyShareLink);
 
   $("btnNewSahip").addEventListener("click", () => openSahipModal());
   $("btnNewHayvan").addEventListener("click", () => openHayvanModal());

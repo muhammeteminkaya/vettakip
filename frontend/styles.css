@@ -204,65 +204,6 @@ body {
   margin: 0;
 }
 
-/* API Durum Rozeti */
-.api-status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.4rem 0.85rem;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  border: 1px solid var(--vet-border);
-  background: #ffffff;
-  cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.api-status-pill:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(15, 118, 110, 0.12);
-}
-
-.api-status-pill .status-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.api-status-pill.is-online {
-  color: var(--vet-emerald-700);
-  background: var(--vet-emerald-50);
-  border-color: var(--vet-emerald-100);
-}
-
-.api-status-pill.is-online .status-dot {
-  background: var(--vet-emerald-500);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
-}
-
-.api-status-pill.is-offline {
-  color: #be123c;
-  background: #fff1f2;
-  border-color: #fecdd3;
-}
-
-.api-status-pill.is-offline .status-dot {
-  background: #e11d48;
-  box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.18);
-}
-
-.api-status-pill.is-loading {
-  color: var(--vet-teal-700);
-  background: var(--vet-teal-50);
-  border-color: var(--vet-teal-100);
-}
-
-.api-status-pill.is-loading .status-dot {
-  background: var(--vet-teal-600);
-}
-
 /* ============================================================================
    ÖZEL KARTLAR VE İSTATİSTİK KARTLARI
    ============================================================================ */
@@ -540,18 +481,5 @@ body {
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-.spin-icon {
-  animation: spin 0.9s linear infinite;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
   }
 }
